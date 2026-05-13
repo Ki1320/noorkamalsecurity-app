@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>برنامج قسم الأمن</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#f0f4fa;--card:#fff;--card2:#f7f9fc;
+  --navy:#1a3a6c;--navy2:#2a52a0;
+  --gold:#c9a84c;--gold2:#e8c96a;
+  --border:rgba(26,58,108,0.12);--border2:rgba(26,58,108,0.22);
+  --text:#1a2a45;--gray:#6a7a95;--light:#e8edf5;
+  --pink:#be185d;--pink2:#ec4899;--pink-light:#fdf2f8;
+  --orange:#ea580c;--orange2:#fb923c;--orange-light:#fff7ed;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+/* ===== LOGIN ===== */
+#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--navy);}
+.login-box{background:#fff;border-radius:20px;padding:40px 36px;width:380px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.25);}
+.login-logo{width:72px;height:72px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 16px;}
+.login-box h2{font-size:20px;font-weight:900;color:var(--navy);margin-bottom:4px;}
+.login-box .sub{font-size:12px;color:var(--gray);margin-bottom:28px;}
+.lf{display:flex;flex-direction:column;gap:5px;margin-bottom:14px;text-align:right;}
+.lf label{font-size:12px;color:var(--gray);font-weight:600;}
+.lf input{background:var(--bg);border:1px solid var(--border2);border-radius:10px;padding:11px 14px;color:var(--text);font-family:'Cairo',sans-serif;font-size:14px;outline:none;}
+.lf input:focus{border-color:var(--navy);}
+.btn-login{width:100%;padding:13px;background:linear-gradient(135deg,var(--navy),var(--navy2));border:none;border-radius:12px;color:#fff;font-family:'Cairo',sans-serif;font-size:15px;font-weight:900;cursor:pointer;margin-top:6px;}
+.btn-login:hover{opacity:.9;}
+.login-err{color:#a32d2d;font-size:12px;margin-top:8px;display:none;}
+
+/* ===== APP ===== */
+#app-screen{display:none;min-height:100vh;flex-direction:column;}
+#app-screen.show{display:flex;flex-direction:column;}
+
+/* TOPBAR */
+.topbar{background:var(--navy);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.topbar-left{display:flex;align-items:center;gap:12px;}
+.topbar-logo{width:36px;height:36px;background:rgba(201,168,76,0.2);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;position:relative;overflow:hidden;}
+.topbar-logo input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.topbar-logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:3px;display:none;border-radius:8px;}
+.topbar h1{font-size:15px;font-weight:700;color:#fff;}
+.topbar h1 span{color:var(--gold);font-size:12px;font-weight:400;margin-right:6px;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+.user-badge{background:rgba(255,255,255,0.1);border-radius:8px;padding:6px 12px;font-size:12px;color:rgba(255,255,255,0.8);}
+.user-badge b{color:var(--gold);}
+.btn-logout{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:6px 14px;color:rgba(255,255,255,0.7);font-family:'Cairo',sans-serif;font-size:12px;font-weight:600;cursor:pointer;}
+.btn-logout:hover{background:rgba(255,255,255,0.15);color:#fff;}
+.btn-chpass{background:rgba(201,168,76,0.15);border:1px solid rgba(201,168,76,0.3);border-radius:8px;padding:6px 12px;color:var(--gold2);font-family:'Cairo',sans-serif;font-size:11px;font-weight:700;cursor:pointer;}
+.btn-chpass:hover{background:rgba(201,168,76,0.25);}
+
+/* BODY */
+.app-body{display:flex;flex:1;overflow:hidden;}
+
+/* SIDEBAR */
+.sidebar{width:230px;background:var(--card);border-left:1px solid var(--border);padding:16px 10px;overflow-y:auto;flex-shrink:0;}
+.sb-section{font-size:10px;color:var(--gray);letter-spacing:1.5px;font-weight:600;padding:0 8px;margin:14px 0 5px;}
+.nav-item{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:10px;cursor:pointer;font-size:12px;font-weight:600;color:var(--gray);transition:all .15s;margin-bottom:3px;border:1px solid transparent;}
+.nav-item:hover{background:var(--light);color:var(--navy);}
+.nav-item.active{background:var(--light);color:var(--navy);border-color:var(--border2);}
+.nav-item .ni{font-size:16px;width:20px;text-align:center;flex-shrink:0;}
+
+/* MAIN */
+.main{flex:1;padding:24px 26px;overflow-y:auto;}
+.page{display:none;animation:fi .2s ease;}
+.page.active{display:block;}
+@keyframes fi{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+/* PAGE HEADER */
+.pg-head{display:flex;align-items:center;gap:12px;margin-bottom:20px;}
+.pg-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;}
+.pg-icon.blue{background:#eff6ff;} .pg-icon.pink{background:var(--pink-light);} .pg-icon.gold{background:#fef9ec;} .pg-icon.green{background:#f0fdf4;} .pg-icon.orange{background:var(--orange-light);}
+.pg-head h2{font-size:19px;font-weight:900;color:var(--navy);}
+.pg-head p{font-size:12px;color:var(--gray);margin-top:1px;}
+
+/* STATS */
+.stats-row{display:grid;gap:12px;margin-bottom:18px;}
+.stats-row.s5{grid-template-columns:repeat(5,1fr);}
+.stats-row.s4{grid-template-columns:repeat(4,1fr);}
+.stats-row.s3{grid-template-columns:repeat(3,1fr);}
+.stats-row.s2{grid-template-columns:repeat(2,1fr);}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 18px;position:relative;overflow:hidden;}
+.stat::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.stat.blue::before{background:linear-gradient(90deg,var(--navy),var(--navy2));}
+.stat.pink::before{background:linear-gradient(90deg,var(--pink),var(--pink2));}
+.stat.gold::before{background:linear-gradient(90deg,var(--gold),var(--gold2));}
+.stat.green::before{background:linear-gradient(90deg,#16a34a,#22c55e);}
+.stat.orange::before{background:linear-gradient(90deg,var(--orange),var(--orange2));}
+.stat .snum{font-size:24px;font-weight:900;color:var(--navy);}
+.stat.pink .snum{color:var(--pink);} .stat.gold .snum{color:var(--gold);} .stat.green .snum{color:#16a34a;} .stat.orange .snum{color:var(--orange);}
+.stat .slbl{font-size:11px;color:var(--gray);margin-top:2px;}
+
+/* PANEL */
+.panel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:16px;}
+.panel-title{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:12px;}
+
+/* FORM */
+.fg{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;}
+.fg label{font-size:11px;color:var(--gray);font-weight:600;}
+.fg input,.fg select,.fg textarea{background:var(--bg);border:1px solid var(--border2);border-radius:9px;padding:9px 12px;color:var(--text);font-family:'Cairo',sans-serif;font-size:13px;outline:none;width:100%;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--navy);background:#fff;}
+.fg textarea{resize:vertical;min-height:60px;}
+.fg select option{background:#fff;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.form-grid.g3{grid-template-columns:1fr 1fr 1fr;}
+.fg.full{grid-column:1/-1;}
+.btn-add{width:100%;padding:11px;border:none;border-radius:10px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:900;cursor:pointer;margin-top:2px;}
+.btn-add.blue{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;}
+.btn-add.pink{background:linear-gradient(135deg,var(--pink),var(--pink2));color:#fff;}
+.btn-add.gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--navy);}
+.btn-add.green{background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;}
+.btn-add.orange{background:linear-gradient(135deg,var(--orange),var(--orange2));color:#fff;}
+
+/* TABLE */
+.table-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.tbl-search{background:var(--bg);border:1px solid var(--border2);border-radius:9px;padding:8px 12px;color:var(--text);font-family:'Cairo',sans-serif;font-size:12px;outline:none;width:220px;}
+.tbl-search:focus{border-color:var(--navy);}
+.tbl-search::placeholder{color:var(--gray);}
+.btn-exp{padding:7px 14px;background:#e6f4ed;border:1px solid #b7dfbe;border-radius:8px;color:#16a34a;font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;cursor:pointer;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead th{background:var(--light);color:var(--navy);font-weight:700;padding:9px 12px;text-align:right;font-size:11px;border-bottom:1px solid var(--border2);}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s;}
+tbody tr:hover{background:var(--card2);}
+tbody td{padding:10px 12px;color:var(--text);vertical-align:middle;}
+.zone-a{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700;background:#dbeafe;color:#1e40af;}
+.zone-b{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700;background:#ede9fe;color:#5b21b6;}
+.role-badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700;}
+.role-admin{background:#fef9ec;color:#7a5a00;border:1px solid #f5c842;}
+.role-parking{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;}
+.role-male{background:#eff6ff;color:#1e3a6c;border:1px solid #bfdbfe;}
+.role-female{background:var(--pink-light);color:var(--pink);border:1px solid #f9a8d4;}
+.role-shifts{background:var(--orange-light);color:var(--orange);border:1px solid #fdba74;}
+.action-btns{display:flex;gap:4px;}
+.btn-e{background:#fef3cd;border:1px solid #f5c842;border-radius:6px;color:#7a5a00;font-family:'Cairo',sans-serif;font-size:11px;font-weight:700;padding:4px 9px;cursor:pointer;}
+.btn-d{background:#fdecea;border:1px solid #f5c6c2;border-radius:6px;color:#a32d2d;font-family:'Cairo',sans-serif;font-size:11px;font-weight:700;padding:4px 9px;cursor:pointer;}
+.empty-row td{text-align:center;color:var(--gray);padding:22px;}
+
+/* SEARCH HERO */
+.search-hero{background:var(--navy);border-radius:14px;padding:20px;margin-bottom:16px;text-align:center;}
+.search-hero label{font-size:12px;color:rgba(255,255,255,0.6);display:block;margin-bottom:8px;}
+.sh-wrap{display:flex;gap:8px;max-width:420px;margin:0 auto;}
+.sh-wrap input{flex:1;background:rgba(255,255,255,0.1);border:1.5px solid rgba(255,255,255,0.2);border-radius:10px;padding:11px 14px;color:#fff;font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;outline:none;text-align:center;}
+.sh-wrap input:focus{border-color:var(--gold2);}
+.sh-wrap input::placeholder{color:rgba(255,255,255,0.3);font-weight:400;}
+.btn-find{padding:11px 18px;background:linear-gradient(135deg,var(--gold),var(--gold2));border:none;border-radius:10px;color:var(--navy);font-family:'Cairo',sans-serif;font-size:13px;font-weight:900;cursor:pointer;}
+.result-card{background:#fff;border:2px solid var(--navy);border-radius:12px;padding:18px 22px;margin-bottom:16px;display:none;animation:pop .2s ease;}
+@keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+.result-card.show{display:block;}
+.rc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+.rc-lbl{font-size:10px;color:var(--gray);margin-bottom:3px;}
+.rc-val{font-size:17px;font-weight:900;color:var(--navy);}
+.rc-val.gold{color:var(--gold);}
+.not-found{background:#fdecea;border:1px solid #f5c6c2;border-radius:10px;padding:12px;text-align:center;color:#a32d2d;font-size:13px;font-weight:600;display:none;margin-bottom:16px;}
+.not-found.show{display:block;}
+
+/* HOME CARDS */
+.home-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.home-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;cursor:pointer;transition:all .18s;}
+.home-card:hover{transform:translateY(-3px);border-color:var(--navy2);}
+.hc-icon{font-size:32px;margin-bottom:10px;}
+.home-card h3{font-size:14px;font-weight:900;color:var(--navy);margin-bottom:5px;}
+.home-card p{font-size:11px;color:var(--gray);line-height:1.7;}
+.hc-arrow{font-size:11px;color:var(--navy2);font-weight:700;margin-top:10px;}
+
+/* MODALS */
+.modal-bg{position:fixed;inset:0;background:rgba(26,58,108,0.45);display:none;align-items:center;justify-content:center;z-index:999;}
+.modal-bg.show{display:flex;}
+.modal{background:#fff;border:1px solid var(--border2);border-radius:16px;padding:24px;width:420px;max-height:90vh;overflow-y:auto;}
+.modal h3{font-size:15px;font-weight:900;color:var(--navy);margin-bottom:14px;}
+.modal-btns{display:flex;gap:8px;margin-top:12px;}
+.modal-btns button{flex:1;padding:10px;border-radius:10px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;cursor:pointer;border:none;}
+.mbtn-s{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;}
+.mbtn-s.pink{background:linear-gradient(135deg,var(--pink),var(--pink2));}
+.mbtn-s.gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--navy);}
+.mbtn-s.green{background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;}
+.mbtn-s.orange{background:linear-gradient(135deg,var(--orange),var(--orange2));color:#fff;}
+.mbtn-c{background:var(--bg);color:var(--gray);border:1px solid var(--border2)!important;}
+.pass-err{color:#a32d2d;font-size:12px;display:none;margin-top:-6px;margin-bottom:4px;}
+
+/* TABS (نوبات) */
+.tabs{display:flex;gap:6px;margin-bottom:16px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:6px;}
+.tab-btn{flex:1;padding:9px 6px;border:none;border-radius:9px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;cursor:pointer;background:transparent;color:var(--gray);transition:all .15s;}
+.tab-btn:hover{background:var(--light);color:var(--navy);}
+.tab-btn.nahar.active{background:linear-gradient(135deg,#fef9ec,#fef3cd);color:#7a5a00;border:1px solid #f5c842;}
+.tab-btn.layl1.active{background:linear-gradient(135deg,#eff6ff,#dbeafe);color:var(--navy);border:1px solid #93c5fd;}
+.tab-btn.layl2.active{background:linear-gradient(135deg,#f5f3ff,#ede9fe);color:#5b21b6;border:1px solid #c4b5fd;}
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+
+/* SHIFT FILTER BAR */
+.shift-filter{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap;}
+.zone-filter-btn{padding:7px 18px;border-radius:20px;border:1px solid var(--border2);font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:var(--bg);color:var(--gray);transition:all .15s;}
+.zone-filter-btn.active-a{background:#dbeafe;color:#1e40af;border-color:#93c5fd;}
+.zone-filter-btn.active-b{background:#ede9fe;color:#5b21b6;border-color:#c4b5fd;}
+.zone-filter-btn.active-all{background:var(--light);color:var(--navy);border-color:var(--border2);}
+
+/* ENTERED-BY badge */
+.by-badge{display:inline-block;background:var(--light);border-radius:6px;padding:2px 8px;font-size:10px;color:var(--gray);}
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">🛡️</div>
+    <h2>برنامج قسم الأمن</h2>
+    <p class="sub">Protect Security System</p>
+    <p style="font-size:10px;color:var(--gray);margin-top:-20px;margin-bottom:24px;">تصميم وتطوير: <b style="color:var(--navy);">نور عبدالرب كمال</b></p>
+    <div class="lf"><label>اسم المستخدم</label><input type="text" id="l-user" placeholder="أدخل اسم المستخدم" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="lf"><label>كلمة المرور</label><input type="password" id="l-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="login-err" id="l-err">❌ اسم المستخدم أو كلمة المرور غلط</div>
+    <button class="btn-login" onclick="doLogin()">تسجيل الدخول</button>
+  </div>
+</div>
+
+<!-- ===== APP ===== -->
+<div id="app-screen">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo" title="اضغط لرفع اللوغو">
+        <input type="file" accept="image/*" onchange="loadLogo(event)">
+        <img id="logoImg" alt="logo">
+        <span id="logoEmoji">🛡️</span>
+      </div>
+      <h1>برنامج قسم الأمن <span>Protect</span></h1>
+    </div>
+    <div class="topbar-right">
+      <div class="user-badge">مرحباً، <b id="user-label">—</b></div>
+      <button class="btn-chpass" id="chpass-btn" onclick="openChPass()" style="display:none">🔑 تغيير كلمة المرور</button>
+      <button class="btn-logout" onclick="doLogout()">تسجيل الخروج</button>
+    </div>
+  </div>
+
+  <div class="app-body">
+    <!-- SIDEBAR -->
+    <div class="sidebar" id="sidebar">
+      <div class="sb-section">القائمة</div>
+      <div class="nav-item active" id="nav-home" onclick="go('home',this)"><span class="ni">🏠</span> الرئيسية</div>
+      <div class="nav-item" id="nav-users" onclick="go('users',this)" style="display:none"><span class="ni">👥</span> إدارة المستخدمين</div>
+      <div class="nav-item" id="nav-parking" onclick="go('parking',this)" style="display:none"><span class="ni">🚗</span> سجل المواقف</div>
+      <div class="nav-item" id="nav-violations" onclick="go('violations',this)" style="display:none"><span class="ni">📝</span> المخالفات</div>
+      <div class="nav-item" id="nav-permits" onclick="go('permits',this)" style="display:none"><span class="ni">🪪</span> التصاريح الأمنية</div>
+      <div class="nav-item" id="nav-shifts" onclick="go('shifts',this)" style="display:none"><span class="ni">🌙</span> نوبة الموظفين</div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+
+      <!-- HOME — بحث شامل -->
+      <div class="page active" id="page-home">
+        <div style="background:linear-gradient(135deg,var(--navy),var(--navy2));border-radius:18px;padding:32px 36px;margin-bottom:22px;position:relative;overflow:hidden;">
+          <div style="position:absolute;top:-30px;left:-30px;width:160px;height:160px;background:rgba(201,168,76,0.08);border-radius:50%;"></div>
+          <div style="position:absolute;bottom:-40px;left:60px;width:100px;height:100px;background:rgba(255,255,255,0.04);border-radius:50%;"></div>
+          <div style="display:flex;align-items:center;gap:18px;position:relative;">
+            <div style="width:64px;height:64px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:30px;flex-shrink:0;">🛡️</div>
+            <div>
+              <div id="home-greeting" style="font-size:22px;font-weight:900;color:#fff;margin-bottom:6px;"></div>
+              <div style="font-size:13px;color:rgba(255,255,255,0.75);line-height:1.8;max-width:540px;" id="home-msg"></div>
+              <div id="home-date" style="font-size:11px;color:var(--gold2);margin-top:8px;font-weight:600;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="home-grid" id="home-cards"></div>
+      </div><!-- /page-home -->
+
+      <!-- USERS (ADMIN ONLY) -->
+      <div class="page" id="page-users">
+        <div class="pg-head"><div class="pg-icon green">👥</div><div><h2>إدارة المستخدمين</h2><p>إضافة وإدارة حسابات الموظفين وصلاحياتهم</p></div></div>
+        <div class="panel">
+          <div class="panel-title">➕ إضافة مستخدم جديد</div>
+          <div class="form-grid g3">
+            <div class="fg"><label>الاسم الكامل</label><input type="text" id="uf-name" placeholder="اسم الموظف"></div>
+            <div class="fg"><label>اسم المستخدم</label><input type="text" id="uf-user" placeholder="يوزر نيم"></div>
+            <div class="fg"><label>كلمة المرور</label><input type="password" id="uf-pass" placeholder="••••••••"></div>
+            <div class="fg full"><label>الصلاحيات</label>
+              <div style="display:flex;flex-wrap:wrap;gap:12px;padding:10px;background:var(--bg);border:1px solid var(--border2);border-radius:9px;">
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;"><input type="checkbox" id="ur-parking" value="parking"> 🚗 سجل المواقف</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;"><input type="checkbox" id="ur-male" value="male"> 👨 مخالفات الضباط وضباط الصف والمدنيين</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;"><input type="checkbox" id="ur-female" value="female"> 👩 مخالفات النسائي</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;"><input type="checkbox" id="ur-shifts" value="shifts"> 🌙 نوبة الموظفين</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;"><input type="checkbox" id="ur-permits" value="permits"> 🪪 التصاريح الأمنية</label>
+              </div>
+            </div>
+          </div>
+          <button class="btn-add green" onclick="addUser()">💾 إضافة المستخدم</button>
+        </div>
+        <div class="panel">
+          <div class="table-top">
+            <div class="panel-title" style="margin:0;">📋 قائمة المستخدمين</div>
+            <input type="text" class="tbl-search" id="ut-search" placeholder="بحث..." oninput="renderUsers()">
+          </div>
+          <table>
+            <thead><tr><th>#</th><th>الاسم</th><th>اسم المستخدم</th><th>الصلاحية</th><th>إجراءات</th></tr></thead>
+            <tbody id="u-table"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PARKING -->
+      <div class="page" id="page-parking">
+        <div class="pg-head"><div class="pg-icon gold">🚗</div><div><h2>سجل مواقف الموظفين</h2><p>جزيرة ألف وباء</p></div></div>
+        <div class="search-hero">
+          <label>🔍 ابحث برقم الموقف أو اسم الموظف أو رقمه الوظيفي</label>
+          <div class="sh-wrap">
+            <input type="text" id="p-search" placeholder="مثال: A-15 أو 1001" oninput="pSearch()">
+            <button class="btn-find" onclick="pSearch()">بحث</button>
+          </div>
+        </div>
+        <div class="result-card" id="p-result">
+          <div style="font-size:11px;color:var(--gray);margin-bottom:10px;">✅ تم إيجاد الموظف</div>
+          <div class="rc-grid">
+            <div><div class="rc-lbl">اسم الموظف</div><div class="rc-val" id="prc-name">—</div></div>
+            <div><div class="rc-lbl">الرقم الوظيفي</div><div class="rc-val gold" id="prc-num">—</div></div>
+            <div><div class="rc-lbl">الرتبة</div><div class="rc-val" id="prc-rank">—</div></div>
+            <div><div class="rc-lbl">رقم التلفون</div><div class="rc-val" id="prc-phone">—</div></div>
+            <div><div class="rc-lbl">الجزيرة</div><div class="rc-val" id="prc-zone">—</div></div>
+            <div><div class="rc-lbl">رقم الموقف</div><div class="rc-val gold" id="prc-park">—</div></div>
+          </div>
+        </div>
+        <div class="not-found" id="p-notfound">❌ لا يوجد موظف بهذا الموقف أو الرقم</div>
+        <div class="stats-row s3">
+          <div class="stat gold"><div class="snum" id="ps-total">0</div><div class="slbl">إجمالي المواقف</div></div>
+          <div class="stat blue"><div class="snum" id="ps-a">0</div><div class="slbl">جزيرة ألف</div></div>
+          <div class="stat" style="--c:#5b21b6"><div class="snum" style="color:#5b21b6" id="ps-b">0</div><div class="slbl">جزيرة باء</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">➕ تسجيل موقف جديد</div>
+          <div class="form-grid">
+            <div class="fg"><label>اسم الموظف</label><input type="text" id="pf-name" placeholder="الاسم الكامل"></div>
+            <div class="fg"><label>الرقم الوظيفي</label><input type="text" id="pf-num" placeholder="رقم الموظف"></div>
+            <div class="fg"><label>الرتبة</label>
+              <select id="pf-rank">
+                <option value="">اختر الرتبة</option>
+                <option>ضابط</option><option>رقيب</option><option>عريف</option>
+                <option>حارس أمن</option><option>مشرف</option><option>مدني</option><option>أخرى</option>
+              </select>
+            </div>
+            <div class="fg"><label>رقم التلفون</label><input type="text" id="pf-phone" placeholder="مثال: 3XXXXXXX"></div>
+            <div class="fg"><label>الجزيرة</label>
+              <select id="pf-zone"><option value="">اختر</option><option value="ألف">ألف (A)</option><option value="باء">باء (B)</option></select>
+            </div>
+            <div class="fg"><label>رقم الموقف</label><input type="text" id="pf-park" placeholder="مثال: A-15"></div>
+          </div>
+          <button class="btn-add gold" onclick="addParking()">💾 حفظ</button>
+        </div>
+        <div class="panel">
+          <div class="table-top">
+            <div class="panel-title" style="margin:0;">📋 جميع المواقف</div>
+            <div style="display:flex;gap:8px;">
+              <input type="text" class="tbl-search" id="pt-search" placeholder="فلتر..." oninput="renderParking()">
+              <button class="btn-exp" onclick="exportParking()">📥 Excel</button>
+            </div>
+          </div>
+          <table><thead><tr><th>#</th><th>اسم الموظف</th><th>الرقم الوظيفي</th><th>الرتبة</th><th>التلفون</th><th>الجزيرة</th><th>رقم الموقف</th><th>أُدخل بواسطة</th><th>إجراءات</th></tr></thead><tbody id="p-table"></tbody></table>
+        </div>
+      </div>
+
+      <!-- MALE VIOLATIONS -->
+      <div class="page" id="page-violations">
+        <div class="pg-head"><div class="pg-icon blue">📝</div><div><h2>المخالفات</h2><p>مخالفات الضباط وضباط الصف والمدنيين والعنصر النسائي</p></div></div>
+
+        <!-- تبويبات المخالفات -->
+        <div class="tabs">
+          <button class="tab-btn nahar active" id="vtab-male-btn" onclick="switchVTab('male',this)">👨 مخالفات الضباط وضباط الصف والمدنيين</button>
+          <button class="tab-btn layl1" id="vtab-female-btn" onclick="switchVTab('female',this)">👩 العنصر النسائي</button>
+        </div>
+
+        <!-- TAB: الرجال -->
+        <div class="tab-content active" id="vtab-male">
+          <div class="search-hero">
+            <label>🔍 ابحث بالاسم أو الرقم الوظيفي</label>
+            <div class="sh-wrap">
+              <input type="text" id="male-hero-search" placeholder="اسم الموظف أو رقمه" oninput="maleHeroSearch()">
+              <button class="btn-find" onclick="maleHeroSearch()">بحث</button>
+            </div>
+          </div>
+          <div class="result-card" id="male-result">
+            <div style="font-size:11px;color:var(--gray);margin-bottom:10px;">✅ نتائج البحث</div>
+            <div id="male-result-rows"></div>
+          </div>
+          <div class="not-found" id="male-notfound">❌ لا يوجد سجل بهذا الاسم أو الرقم</div>
+          <div class="stats-row s3">
+            <div class="stat blue"><div class="snum" id="ms-total">0</div><div class="slbl">إجمالي المخالفات</div></div>
+            <div class="stat blue"><div class="snum" id="ms-month">0</div><div class="slbl">هذا الشهر</div></div>
+            <div class="stat blue"><div class="snum" id="ms-dept">—</div><div class="slbl">أكثر قسم مخالفات</div></div>
+          </div>
+          <div class="panel">
+            <div class="panel-title">➕ تسجيل مخالفة</div>
+            <div class="form-grid">
+              <div class="fg"><label>اسم الموظف</label><input type="text" id="mf-name" placeholder="الاسم الكامل"></div>
+              <div class="fg"><label>الرقم الوظيفي</label><input type="text" id="mf-num" placeholder="رقم الموظف"></div>
+              <div class="fg"><label>الرتبة</label>
+                <select id="mf-rank">
+                  <option value="">اختر الرتبة</option>
+                  <option>ضابط</option><option>رقيب</option><option>عريف</option>
+                  <option>حارس أمن</option><option>مشرف</option><option>مدني</option><option>أخرى</option>
+                </select>
+              </div>
+              <div class="fg"><label>تاريخ المخالفة</label><input type="date" id="mf-date"></div>
+              <div class="fg full"><label>ملاحظة</label><textarea id="mf-note" placeholder="تفاصيل المخالفة..."></textarea></div>
+            </div>
+            <button class="btn-add blue" onclick="addMale()">💾 حفظ</button>
+          </div>
+          <div class="panel">
+            <div class="table-top">
+              <div class="panel-title" style="margin:0;">📋 سجل المخالفات</div>
+              <div style="display:flex;gap:8px;">
+                <input type="text" class="tbl-search" id="mt-search" placeholder="فلتر..." oninput="renderMale()">
+                <button class="btn-exp" onclick="exportMale()">📥 Excel</button>
+              </div>
+            </div>
+            <table><thead><tr><th>#</th><th>اسم الموظف</th><th>الرقم الوظيفي</th><th>الرتبة</th><th>التاريخ</th><th>ملاحظة</th><th>أُدخل بواسطة</th><th>إجراءات</th></tr></thead><tbody id="m-table"></tbody></table>
+          </div>
+        </div>
+
+        <!-- TAB: النسائي -->
+        <div class="tab-content" id="vtab-female">
+          <div class="search-hero">
+            <label>🔍 ابحث بالاسم أو الرقم الوظيفي</label>
+            <div class="sh-wrap">
+              <input type="text" id="female-hero-search" placeholder="اسم الموظفة أو رقمها" oninput="femaleHeroSearch()">
+              <button class="btn-find" onclick="femaleHeroSearch()">بحث</button>
+            </div>
+          </div>
+          <div class="result-card" id="female-result">
+            <div style="font-size:11px;color:var(--gray);margin-bottom:10px;">✅ نتائج البحث</div>
+            <div id="female-result-rows"></div>
+          </div>
+          <div class="not-found" id="female-notfound">❌ لا يوجد سجل بهذا الاسم أو الرقم</div>
+          <div class="stats-row s3">
+            <div class="stat pink"><div class="snum" id="fs-total">0</div><div class="slbl">إجمالي المخالفات</div></div>
+            <div class="stat pink"><div class="snum" id="fs-month">0</div><div class="slbl">هذا الشهر</div></div>
+            <div class="stat pink"><div class="snum" id="fs-dept">—</div><div class="slbl">أكثر قسم مخالفات</div></div>
+          </div>
+          <div class="panel">
+            <div class="panel-title">➕ تسجيل مخالفة</div>
+            <div class="form-grid">
+              <div class="fg"><label>اسم الموظفة</label><input type="text" id="ff-name" placeholder="الاسم الكامل"></div>
+              <div class="fg"><label>الرقم الوظيفي</label><input type="text" id="ff-num" placeholder="رقم الموظفة"></div>
+              <div class="fg"><label>الرتبة</label>
+                <select id="ff-rank">
+                  <option value="">اختر الرتبة</option>
+                  <option>ضابطة</option><option>رقيبة</option><option>عريفة</option>
+                  <option>حارسة أمن</option><option>مشرفة</option><option>مدنية</option><option>أخرى</option>
+                </select>
+              </div>
+              <div class="fg"><label>تاريخ المخالفة</label><input type="date" id="ff-date"></div>
+              <div class="fg full"><label>ملاحظة</label><textarea id="ff-note" placeholder="تفاصيل المخالفة..."></textarea></div>
+            </div>
+            <button class="btn-add pink" onclick="addFemale()">💾 حفظ</button>
+          </div>
+          <div class="panel">
+            <div class="table-top">
+              <div class="panel-title" style="margin:0;">📋 سجل المخالفات</div>
+              <div style="display:flex;gap:8px;">
+                <input type="text" class="tbl-search" id="ft-search" placeholder="فلتر..." oninput="renderFemale()">
+                <button class="btn-exp" onclick="exportFemale()">📥 Excel</button>
+              </div>
+            </div>
+            <table><thead><tr><th>#</th><th>اسم الموظفة</th><th>الرقم الوظيفي</th><th>الرتبة</th><th>التاريخ</th><th>ملاحظة</th><th>أُدخل بواسطة</th><th>إجراءات</th></tr></thead><tbody id="f-table"></tbody></table>
+          </div>
+        </div>
+
+      </div><!-- /page-violations -->
+      <!-- PERMITS — التصاريح الأمنية -->
+      <div class="page" id="page-permits">
+        <div class="pg-head"><div class="pg-icon purple" style="background:#f5f3ff;">🪪</div><div><h2>التصاريح الأمنية</h2><p>تصاريح دخول الأجهزة الإلكترونية</p></div></div>
+
+        <!-- بحث -->
+        <div class="search-hero">
+          <label>🔍 ابحث بالتاريخ أو القسم</label>
+          <div style="display:flex;gap:10px;max-width:520px;margin:0 auto;flex-wrap:wrap;justify-content:center;">
+            <input type="date" id="perm-search-date" style="background:rgba(255,255,255,0.1);border:1.5px solid rgba(255,255,255,0.2);border-radius:10px;padding:10px 14px;color:#fff;font-family:Cairo,sans-serif;font-size:13px;outline:none;" onchange="searchPermits()">
+            <input type="text" id="perm-search-dept" placeholder="اسم القسم" style="background:rgba(255,255,255,0.1);border:1.5px solid rgba(255,255,255,0.2);border-radius:10px;padding:10px 14px;color:#fff;font-family:Cairo,sans-serif;font-size:13px;outline:none;width:180px;" oninput="searchPermits()">
+            <button class="btn-find" onclick="searchPermits()">بحث</button>
+            <button class="btn-find" style="background:rgba(255,255,255,0.15);" onclick="clearPermitSearch()">مسح</button>
+          </div>
+        </div>
+        <div class="result-card" id="perm-search-result" style="display:none;">
+          <div style="font-size:11px;color:var(--gray);margin-bottom:10px;">✅ نتائج البحث</div>
+          <table><thead><tr><th>#</th><th>اسم الجهاز</th><th>نوع الجهاز</th><th>القسم</th><th>من تاريخ</th><th>إلى تاريخ</th><th>أُدخل بواسطة</th></tr></thead>
+          <tbody id="perm-search-table"></tbody></table>
+        </div>
+        <div class="not-found" id="perm-notfound">❌ لا توجد نتائج</div>
+
+        <div class="stats-row s3">
+          <div class="stat" style=""><div class="snum" style="color:#7c3aed" id="perms-total">0</div><div class="slbl">إجمالي التصاريح</div></div>
+          <div class="stat green"><div class="snum" id="perms-active">0</div><div class="slbl">سارية المفعول</div></div>
+          <div class="stat gold"><div class="snum" id="perms-expired">0</div><div class="slbl">منتهية</div></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">➕ إضافة تصريح جديد</div>
+          <div class="form-grid">
+            <div class="fg"><label>اسم الجهاز</label><input type="text" id="pf2-device" placeholder="مثال: لابتوب HP"></div>
+            <div class="fg"><label>نوع الجهاز</label>
+              <select id="pf2-type">
+                <option value="">اختر النوع</option>
+                <option>لابتوب</option><option>جوال</option><option>تابلت</option>
+                <option>كاميرا</option><option>هارد ديسك</option><option>فلاشة</option><option>أخرى</option>
+              </select>
+            </div>
+            <div class="fg"><label>القسم</label><input type="text" id="pf2-dept" placeholder="اسم القسم"></div>
+            <div class="fg"><label>من تاريخ</label><input type="date" id="pf2-from"></div>
+            <div class="fg"><label>إلى تاريخ</label><input type="date" id="pf2-to"></div>
+          </div>
+          <button class="btn-add" style="background:linear-gradient(135deg,#7c3aed,#a78bfa);color:#fff;" onclick="addPermit()">💾 حفظ التصريح</button>
+        </div>
+
+        <div class="panel">
+          <div class="table-top">
+            <div class="panel-title" style="margin:0;">📋 جميع التصاريح</div>
+            <div style="display:flex;gap:8px;">
+              <input type="text" class="tbl-search" id="perm-filter" placeholder="فلتر..." oninput="renderPermits()">
+              <button class="btn-exp" onclick="exportPermits()">📥 Excel</button>
+            </div>
+          </div>
+          <table><thead><tr><th>#</th><th>اسم الجهاز</th><th>نوع الجهاز</th><th>القسم</th><th>من تاريخ</th><th>إلى تاريخ</th><th>الحالة</th><th>أُدخل بواسطة</th><th>إجراءات</th></tr></thead>
+          <tbody id="perm-table"></tbody></table>
+        </div>
+      </div><!-- /page-permits -->
+
+      <!-- SHIFTS — نوبة الموظفين -->
+      <div class="page" id="page-shifts">
+        <div class="pg-head"><div class="pg-icon orange">🌙</div><div><h2>نوبة الموظفين</h2><p>توزيع الموظفين على النوبات والجزر</p></div></div>
+        <div class="stats-row s5">
+          <div class="stat orange"><div class="snum" id="sh-total">0</div><div class="slbl">إجمالي الموظفين</div></div>
+          <div class="stat gold"><div class="snum" id="sh-nahar">0</div><div class="slbl">☀️ نوبة نهار</div></div>
+          <div class="stat blue"><div class="snum" id="sh-layl1">0</div><div class="slbl">🌙 أول ليل</div></div>
+          <div class="stat" style=""><div class="snum" style="color:#5b21b6" id="sh-layl2">0</div><div class="slbl" style="color:#5b21b6">🌑 آخر ليل</div></div>
+          <div class="stat green"><div class="snum" id="sh-zones">0</div><div class="slbl">موظفي الجزيرتين</div></div>
+        </div>
+
+        <!-- ADD FORM -->
+        <div class="panel">
+          <div class="panel-title">➕ إضافة موظف للنوبة</div>
+          <div class="form-grid">
+            <div class="fg"><label>اسم الموظف</label><input type="text" id="shf-name" placeholder="الاسم الكامل"></div>
+            <div class="fg"><label>الرقم الوظيفي</label><input type="text" id="shf-num" placeholder="رقم الموظف"></div>
+            <div class="fg"><label>الرتبة</label>
+              <select id="shf-rank">
+                <option value="">اختر الرتبة</option>
+                <option>ضابط</option><option>رقيب</option><option>عريف</option>
+                <option>حارس أمن</option><option>مشرف</option><option>مدني</option><option>أخرى</option>
+              </select>
+            </div>
+            <div class="fg"><label>رقم التلفون</label><input type="text" id="shf-phone" placeholder="مثال: 3XXXXXXX"></div>
+            <div class="fg"><label>النوبة</label>
+              <select id="shf-shift">
+                <option value="">اختر النوبة</option>
+                <option value="نهار">☀️ نوبة نهار</option>
+                <option value="أول ليل">🌙 أول ليل</option>
+                <option value="آخر ليل">🌑 آخر ليل</option>
+              </select>
+            </div>
+            <div class="fg"><label>الجزيرة</label>
+              <select id="shf-zone">
+                <option value="">اختر الجزيرة</option>
+                <option value="ألف">ألف (A)</option>
+                <option value="باء">باء (B)</option>
+              </select>
+            </div>
+            <div class="fg"><label>تاريخ النوبة</label><input type="date" id="shf-date"></div>
+          </div>
+          <button class="btn-add orange" onclick="addShift()">💾 حفظ</button>
+        </div>
+
+        <!-- فلتر موحد -->
+        <div class="panel" style="margin-bottom:16px;">
+          <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;">
+            <div class="fg" style="margin:0;min-width:150px;">
+              <label>📅 التاريخ</label>
+              <input type="date" id="sf-date" onchange="renderUnifiedShifts()">
+            </div>
+            <div class="fg" style="margin:0;min-width:150px;">
+              <label>🌙 النوبة</label>
+              <select id="sf-shift" onchange="renderUnifiedShifts()">
+                <option value="">الكل</option>
+                <option value="نهار">☀️ نوبة نهار</option>
+                <option value="أول ليل">🌙 أول ليل</option>
+                <option value="آخر ليل">🌑 آخر ليل</option>
+              </select>
+            </div>
+            <div class="fg" style="margin:0;min-width:130px;">
+              <label>🏝 الجزيرة</label>
+              <select id="sf-zone" onchange="renderUnifiedShifts()">
+                <option value="">الكل</option>
+                <option value="ألف">ألف (A)</option>
+                <option value="باء">باء (B)</option>
+              </select>
+            </div>
+            <div style="margin-right:auto;display:flex;gap:8px;align-items:flex-end;">
+              <button class="btn-find" style="padding:9px 18px;" onclick="clearShiftFilter()">مسح الفلتر</button>
+              <button class="btn-exp" onclick="exportShiftFiltered()">📥 Excel</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- الجدول الموحد -->
+        <div class="panel">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <div class="panel-title" style="margin:0;" id="sf-title">📋 جميع النوبات</div>
+            <input type="text" class="tbl-search" id="sf-search" placeholder="بحث بالاسم..." oninput="renderUnifiedShifts()">
+          </div>
+          <table>
+            <thead><tr><th>#</th><th>اسم الموظف</th><th>الرقم الوظيفي</th><th>الرتبة</th><th>التلفون</th><th>النوبة</th><th>الجزيرة</th><th>التاريخ</th><th>أُدخل بواسطة</th><th>إجراءات</th></tr></thead>
+            <tbody id="sh-unified-table"></tbody>
+          </table>
+        </div>
+
+      </div><!-- /page-shifts -->
+
+    </div><!-- /main -->
+  </div><!-- /app-body -->
+</div><!-- /app-screen -->
+
+<!-- ==================== MODALS ==================== -->
+
+<!-- PASS CHECK MODAL -->
+<div class="modal-bg" id="pass-modal">
+  <div class="modal">
+    <h3>🔒 تأكيد كلمة مرور المسؤول</h3>
+    <div class="fg"><label>كلمة المرور</label><input type="password" id="pass-input" placeholder="••••••••" onkeydown="if(event.key==='Enter')submitPass()"></div>
+    <div class="pass-err" id="pass-err">❌ كلمة المرور غلط!</div>
+    <div class="modal-btns">
+      <button class="mbtn-s" onclick="submitPass()">تأكيد</button>
+      <button class="mbtn-c" onclick="closePassModal()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHANGE PASSWORD MODAL (admin only) -->
+<div class="modal-bg" id="chpass-modal">
+  <div class="modal">
+    <h3>🔑 تغيير كلمة المرور</h3>
+    <div class="fg"><label>المستخدم</label><input type="text" id="cp-user" placeholder="اسم المستخدم" style="background:#fff"></div>
+    <div class="fg"><label>كلمة المرور الجديدة</label><input type="password" id="cp-pass" placeholder="••••••••"></div>
+    <div class="fg"><label>تأكيد كلمة المرور</label><input type="password" id="cp-pass2" placeholder="••••••••"></div>
+    <div class="pass-err" id="cp-err" style="display:none;margin-top:4px;"></div>
+    <div class="modal-btns">
+      <button class="mbtn-s green" onclick="saveChPass()">💾 حفظ</button>
+      <button class="mbtn-c" onclick="cm('chpass-modal')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT PARKING -->
+<div class="modal-bg" id="ep-modal">
+  <div class="modal"><h3>✏️ تعديل الموقف</h3>
+    <div class="form-grid">
+      <div class="fg"><label>اسم الموظف</label><input type="text" id="ep-name"></div>
+      <div class="fg"><label>الرقم الوظيفي</label><input type="text" id="ep-num"></div>
+      <div class="fg"><label>الرتبة</label><select id="ep-rank"><option value="">—</option><option>ضابط</option><option>رقيب</option><option>عريف</option><option>حارس أمن</option><option>مشرف</option><option>مدني</option><option>أخرى</option></select></div>
+      <div class="fg"><label>رقم التلفون</label><input type="text" id="ep-phone"></div>
+      <div class="fg"><label>الجزيرة</label><select id="ep-zone"><option value="ألف">ألف (A)</option><option value="باء">باء (B)</option></select></div>
+      <div class="fg"><label>رقم الموقف</label><input type="text" id="ep-park"></div>
+    </div>
+    <div class="modal-btns"><button class="mbtn-s gold" onclick="saveParkEdit()">حفظ</button><button class="mbtn-c" onclick="cm('ep-modal')">إلغاء</button></div>
+  </div>
+</div>
+
+<!-- EDIT MALE -->
+<div class="modal-bg" id="em-modal">
+  <div class="modal"><h3>✏️ تعديل مخالفة رجالي</h3>
+    <div class="fg"><label>اسم الموظف</label><input type="text" id="em-name"></div>
+    <div class="fg"><label>الرقم الوظيفي</label><input type="text" id="em-num"></div>
+    <div class="fg"><label>الرتبة</label><select id="em-rank"><option value="">—</option><option>ضابط</option><option>رقيب</option><option>عريف</option><option>حارس أمن</option><option>مشرف</option><option>مدني</option><option>أخرى</option></select></div>
+    <div class="fg"><label>التاريخ</label><input type="date" id="em-date"></div>
+    <div class="fg"><label>ملاحظة</label><textarea id="em-note"></textarea></div>
+    <div class="modal-btns"><button class="mbtn-s" onclick="saveMaleEdit()">حفظ</button><button class="mbtn-c" onclick="cm('em-modal')">إلغاء</button></div>
+  </div>
+</div>
+
+<!-- EDIT FEMALE -->
+<div class="modal-bg" id="ef-modal">
+  <div class="modal"><h3>✏️ تعديل مخالفة نسائي</h3>
+    <div class="fg"><label>اسم الموظفة</label><input type="text" id="ef-name"></div>
+    <div class="fg"><label>الرقم الوظيفي</label><input type="text" id="ef-num"></div>
+    <div class="fg"><label>الرتبة</label><select id="ef-rank"><option value="">—</option><option>ضابطة</option><option>رقيبة</option><option>عريفة</option><option>حارسة أمن</option><option>مشرفة</option><option>مدنية</option><option>أخرى</option></select></div>
+    <div class="fg"><label>التاريخ</label><input type="date" id="ef-date"></div>
+    <div class="fg"><label>ملاحظة</label><textarea id="ef-note"></textarea></div>
+    <div class="modal-btns"><button class="mbtn-s pink" onclick="saveFemaleEdit()">حفظ</button><button class="mbtn-c" onclick="cm('ef-modal')">إلغاء</button></div>
+  </div>
+</div>
+
+<!-- EDIT SHIFT -->
+<div class="modal-bg" id="esh-modal">
+  <div class="modal"><h3>✏️ تعديل بيانات نوبة</h3>
+    <div class="form-grid">
+      <div class="fg"><label>اسم الموظف</label><input type="text" id="esh-name"></div>
+      <div class="fg"><label>الرقم الوظيفي</label><input type="text" id="esh-num"></div>
+      <div class="fg"><label>الرتبة</label><select id="esh-rank"><option>ضابط</option><option>رقيب</option><option>عريف</option><option>حارس أمن</option><option>مشرف</option><option>مدني</option><option>أخرى</option></select></div>
+      <div class="fg"><label>رقم التلفون</label><input type="text" id="esh-phone"></div>
+      <div class="fg"><label>النوبة</label><select id="esh-shift"><option value="نهار">☀️ نوبة نهار</option><option value="أول ليل">🌙 أول ليل</option><option value="آخر ليل">🌑 آخر ليل</option></select></div>
+      <div class="fg"><label>الجزيرة</label><select id="esh-zone"><option value="ألف">ألف (A)</option><option value="باء">باء (B)</option></select></div>
+    </div>
+    <div class="modal-btns"><button class="mbtn-s orange" onclick="saveShiftEdit()">حفظ</button><button class="mbtn-c" onclick="cm('esh-modal')">إلغاء</button></div>
+  </div>
+</div>
+
+<!-- EDIT USER -->
+<div class="modal-bg" id="eu-modal">
+  <div class="modal"><h3>✏️ تعديل بيانات المستخدم</h3>
+    <div class="fg"><label>الاسم الكامل</label><input type="text" id="eu-name"></div>
+    <div class="fg"><label>اسم المستخدم</label><input type="text" id="eu-user"></div>
+    <div class="fg"><label>كلمة مرور جديدة</label><input type="password" id="eu-pass" placeholder="اتركه فارغاً إذا ما تبي تغيير"></div>
+    <div class="fg"><label>الصلاحيات</label>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;padding:10px;background:var(--bg);border:1px solid var(--border2);border-radius:9px;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;"><input type="checkbox" id="eur-parking" value="parking"> 🚗 سجل المواقف</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;"><input type="checkbox" id="eur-male" value="male"> 👨 مخالفات الضباط وضباط الصف والمدنيين</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;"><input type="checkbox" id="eur-female" value="female"> 👩 مخالفات النسائي</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;"><input type="checkbox" id="eur-shifts" value="shifts"> 🌙 نوبة الموظفين</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;"><input type="checkbox" id="eur-permits" value="permits"> 🪪 التصاريح الأمنية</label>
+      </div>
+    </div>
+    <div class="modal-btns"><button class="mbtn-s green" onclick="saveUserEdit()">حفظ</button><button class="mbtn-c" onclick="cm('eu-modal')">إلغاء</button></div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div id="app-footer" style="display:none;position:fixed;bottom:0;left:0;right:0;text-align:center;padding:8px 24px;font-size:11px;color:var(--gray);border-top:1px solid var(--border);background:var(--card);z-index:50;">
+  تصميم وتطوير: <b style="color:var(--navy);">نور عبدالرب كمال</b>
+</div>
+
+<script>
+// ===========================
+// DATA
+// ===========================
+var ADMIN = {username:'0501514', password:'noorkamal', name:'المسؤول', role:'admin'};
+var users=[], parking=[], males=[], females=[], shifts=[];
+var currentUser = null;
+var pendingAction = null;
+var editParkId=null, editMaleId=null, editFemaleId=null, editUserId=null, editShiftId=null;
+// per-tab zone filter state
+var shiftZoneFilter = {nahar:'all', layl1:'all', layl2:'all'};
+
+function save(){
+  try{
+    localStorage.setItem('sec_users',    JSON.stringify(users));
+    localStorage.setItem('sec_parking',  JSON.stringify(parking));
+    localStorage.setItem('sec_males',    JSON.stringify(males));
+    localStorage.setItem('sec_females',  JSON.stringify(females));
+    localStorage.setItem('sec_shifts',   JSON.stringify(shifts));
+  }catch(e){}
+}
+function load(){
+  try{
+    var u=localStorage.getItem('sec_users');    if(u) users=JSON.parse(u);
+    var p=localStorage.getItem('sec_parking');  if(p) parking=JSON.parse(p);
+    var m=localStorage.getItem('sec_males');    if(m) males=JSON.parse(m);
+    var f=localStorage.getItem('sec_females');  if(f) females=JSON.parse(f);
+    var s=localStorage.getItem('sec_shifts');   if(s) shifts=JSON.parse(s);
+  }catch(e){}
+}
+
+// ===========================
+// LOGIN / LOGOUT
+// ===========================
+function doLogin(){
+  var u = document.getElementById('l-user').value.trim();
+  var p = document.getElementById('l-pass').value;
+  var err = document.getElementById('l-err');
+  err.style.display='none';
+  if(u===ADMIN.username && p===ADMIN.password){ currentUser=ADMIN; startApp(); return; }
+  var found = users.find(x=>x.username===u && x.password===p);
+  if(found){ currentUser=found; startApp(); return; }
+  err.style.display='block';
+}
+
+function startApp(){
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app-screen').classList.add('show');
+  document.getElementById('user-label').textContent = currentUser.name;
+  document.getElementById('app-footer').style.display='block';
+  // show change-pass only for admin
+  document.getElementById('chpass-btn').style.display = currentUser.role==='admin'?'block':'none';
+  setupNav();
+  go('home', document.getElementById('nav-home'));
+}
+
+function doLogout(){
+  currentUser=null;
+  document.getElementById('app-screen').classList.remove('show');
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('l-user').value='';
+  document.getElementById('l-pass').value='';
+  document.getElementById('l-err').style.display='none';
+  document.getElementById('app-footer').style.display='none';
+}
+
+function setupNav(){
+  var isAdmin = currentUser.role==='admin';
+  var role    = currentUser.role;
+  var show = id => document.getElementById(id).style.display='flex';
+  var hide = id => document.getElementById(id).style.display='none';
+  if(isAdmin) show('nav-users'); else hide('nav-users');
+  var hasRole=r=>(isAdmin||(currentUser.roles&&currentUser.roles.includes(r))||(currentUser.role===r));
+  hasRole('parking') ? show('nav-parking') : hide('nav-parking');
+  (hasRole('male')||hasRole('female')) ? show('nav-violations') : hide('nav-violations');
+  (isAdmin||hasRole('permits'))        ? show('nav-permits')    : hide('nav-permits');
+  hasRole('shifts')                    ? show('nav-shifts')     : hide('nav-shifts');
+  buildHomeCards();
+}
+
+// ===========================
+// NAV
+// ===========================
+function go(name, el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(el) el.classList.add('active');
+  updateHomeStats();
+  if(name==='home') renderTodayShifts();
+}
+
+function updateHomeStats(){}
+
+function buildHomeCards(){
+  var isAdmin = currentUser.role==='admin';
+  var hr=r=>(isAdmin||(currentUser.roles&&currentUser.roles.includes(r))||(currentUser.role===r));
+  var c='';
+  if(hr('parking')) c+=`<div class="home-card" onclick="go('parking',document.getElementById('nav-parking'))"><div class="hc-icon">🚗</div><h3>سجل المواقف</h3><p>إدارة مواقف الموظفين في جزيرة ألف وباء</p><div class="hc-arrow">الدخول ←</div></div>`;
+  if(hr('male')||hr('female')) c+=`<div class="home-card" onclick="go('violations',document.getElementById('nav-violations'))"><div class="hc-icon">📝</div><h3>المخالفات</h3><p>مخالفات الضباط وضباط الصف والمدنيين والعنصر النسائي</p><div class="hc-arrow">الدخول ←</div></div>`;
+  if(isAdmin||hr('permits')) c+=`<div class="home-card" onclick="go('permits',document.getElementById('nav-permits'))"><div class="hc-icon">🪪</div><h3>التصاريح الأمنية</h3><p>تصاريح دخول الأجهزة الإلكترونية</p><div class="hc-arrow">الدخول ←</div></div>`;
+  if(hr('shifts'))  c+=`<div class="home-card" onclick="go('shifts',document.getElementById('nav-shifts'))"><div class="hc-icon">🌙</div><h3>نوبة الموظفين</h3><p>توزيع الموظفين على النوبات الثلاث والجزر</p><div class="hc-arrow">الدخول ←</div></div>`;
+  if(isAdmin) c+=`<div class="home-card" onclick="go('users',document.getElementById('nav-users'))"><div class="hc-icon">👥</div><h3>إدارة المستخدمين</h3><p>إضافة وإدارة حسابات الموظفين وصلاحياتهم</p><div class="hc-arrow">الدخول ←</div></div>`;
+  document.getElementById('home-cards').innerHTML=c;
+  var h=new Date().getHours();
+  document.getElementById('home-greeting').textContent='مرحباً، '+currentUser.name;
+  var msgs=[
+    'يسعدنا تواجدك في نظام إدارة الأمن، حفظكم الله وسدّد خطاكم.',
+    'الأمن أمانة، وأنتم خير من يحملها. أهلاً وسهلاً بكم.',
+    'نرحب بكم في منظومة الأمن المتكاملة، جعل الله عملكم في ميزان حسناتكم.',
+    'حضوركم قوة وأمان. يسعدنا انضمامكم لنظام إدارة الأمن.',
+    'بجهودكم وإخلاصكم يكتمل الأمن. أهلاً بكم دائماً.',
+  ];
+  document.getElementById('home-msg').textContent=msgs[new Date().getDay()%msgs.length];
+  var days=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  var now=new Date();
+  document.getElementById('home-date').textContent=days[now.getDay()]+' — '+now.toLocaleDateString('ar-BH',{year:'numeric',month:'long',day:'numeric'});
+}
+// ===========================
+// PASSWORD GUARD
+// ===========================
+function checkPass(cb){
+  if(currentUser.role==='admin'){ cb(); return; }
+  pendingAction=cb;
+  document.getElementById('pass-input').value='';
+  document.getElementById('pass-err').style.display='none';
+  document.getElementById('pass-modal').classList.add('show');
+  setTimeout(()=>document.getElementById('pass-input').focus(),100);
+}
+function submitPass(){
+  if(document.getElementById('pass-input').value===ADMIN.password){
+    closePassModal(); if(pendingAction) pendingAction(); pendingAction=null;
+  } else {
+    document.getElementById('pass-err').style.display='block';
+    document.getElementById('pass-input').value='';
+    document.getElementById('pass-input').focus();
+  }
+}
+function closePassModal(){ document.getElementById('pass-modal').classList.remove('show'); pendingAction=null; }
+function cm(id){ document.getElementById(id).classList.remove('show'); }
+
+// ===========================
+// CHANGE PASSWORD (ADMIN ONLY)
+// ===========================
+function openChPass(){
+  document.getElementById('cp-user').value='';
+  document.getElementById('cp-pass').value='';
+  document.getElementById('cp-pass2').value='';
+  document.getElementById('cp-err').style.display='none';
+  document.getElementById('chpass-modal').classList.add('show');
+}
+function saveChPass(){
+  var uname  = document.getElementById('cp-user').value.trim();
+  var pass   = document.getElementById('cp-pass').value;
+  var pass2  = document.getElementById('cp-pass2').value;
+  var errEl  = document.getElementById('cp-err');
+  errEl.style.display='none';
+  if(!uname||!pass){ errEl.textContent='❌ أدخل اسم المستخدم وكلمة المرور الجديدة'; errEl.style.display='block'; return; }
+  if(pass!==pass2){ errEl.textContent='❌ كلمتا المرور غير متطابقتين'; errEl.style.display='block'; return; }
+  // allow changing admin password
+  if(uname===ADMIN.username){ ADMIN.password=pass; cm('chpass-modal'); alert('✅ تم تغيير كلمة مرور المسؤول'); return; }
+  var u=users.find(x=>x.username===uname);
+  if(!u){ errEl.textContent='❌ المستخدم غير موجود'; errEl.style.display='block'; return; }
+  u.password=pass; save(); cm('chpass-modal'); alert('✅ تم تغيير كلمة المرور لـ '+u.name);
+}
+
+// ===========================
+// LOGO
+// ===========================
+function loadLogo(e){
+  var f=e.target.files[0]; if(!f)return;
+  var r=new FileReader();
+  r.onload=ev=>{
+    document.getElementById('logoImg').src=ev.target.result;
+    document.getElementById('logoImg').style.display='block';
+    document.getElementById('logoEmoji').style.display='none';
+  };
+  r.readAsDataURL(f);
+}
+
+// ===========================
+// HELPERS
+// ===========================
+function today(){ return new Date().toISOString().split('T')[0]; }
+function fmtDate(d){ if(!d)return'—'; return new Date(d).toLocaleDateString('ar-BH'); }
+function thisMonth(d){ if(!d)return false; var n=new Date(),dt=new Date(d); return dt.getMonth()===n.getMonth()&&dt.getFullYear()===n.getFullYear(); }
+function topDept(arr){ if(!arr.length)return'—'; var c={}; arr.forEach(r=>c[r.dept||'—']=(c[r.dept||'—']||0)+1); return Object.keys(c).reduce((a,b)=>c[a]>c[b]?a:b); }
+function roleLabel(r){ return r==='parking'?'سجل المواقف':r==='male'?'مخالفات الضباط وضباط الصف والمدنيين':r==='female'?'مخالفات النسائي':r==='shifts'?'نوبة الموظفين':'أدمن'; }
+function roleBadge(r){ return`<span class="role-badge role-${r}">${roleLabel(r)}</span>`; }
+function exportXL(rows,name){ var wb=XLSX.utils.book_new(); var ws=XLSX.utils.aoa_to_sheet(rows); ws['!cols']=rows[0].map(()=>({wch:22})); XLSX.utils.book_append_sheet(wb,ws,name); XLSX.writeFile(wb,name+'_'+today()+'.xlsx'); }
+function byBadge(name){ return name?`<span class="by-badge">👤 ${name}</span>`:'—'; }
+function zoneCls(z){ return z==='ألف'?'zone-a':'zone-b'; }
+function whoAmI(){ return currentUser ? currentUser.name : ''; }
+
+// ===========================
+// USERS
+// ===========================
+function getRoles(prefix){
+  var roles=[];
+  ['parking','male','female','shifts','permits'].forEach(r=>{
+    var el=document.getElementById(prefix+r);
+    if(el&&el.checked) roles.push(r);
+  });
+  return roles;
+}
+function setRoles(prefix, roles){
+  ['parking','male','female','shifts','permits'].forEach(r=>{
+    var el=document.getElementById(prefix+r);
+    if(el) el.checked = roles.includes(r);
+  });
+}
+function addUser(){
+  var name=document.getElementById('uf-name').value.trim();
+  var uname=document.getElementById('uf-user').value.trim();
+  var pass=document.getElementById('uf-pass').value;
+  var roles=getRoles('ur-');
+  if(!name||!uname||!pass){alert('يرجى تعبئة الاسم واسم المستخدم وكلمة المرور');return;}
+  if(!roles.length){alert('يرجى اختيار صلاحية واحدة على الأقل');return;}
+  if(uname===ADMIN.username||users.find(u=>u.username===uname)){alert('اسم المستخدم مسجل مسبقاً!');return;}
+  users.push({id:Date.now(),name,username:uname,password:pass,roles});
+  ['uf-name','uf-user','uf-pass'].forEach(id=>document.getElementById(id).value='');
+  setRoles('ur-',[]);
+  save(); renderUsers(); updateHomeStats();
+}
+function renderUsers(){
+  var q=(document.getElementById('ut-search').value||'').toLowerCase();
+  var data=users.filter(u=>!q||u.name.includes(q)||u.username.includes(q));
+  var tb=document.getElementById('u-table');
+  if(!data.length){tb.innerHTML='<tr class="empty-row"><td colspan="5">لا يوجد مستخدمون</td></tr>';return;}
+  tb.innerHTML=data.map((u,i)=>`<tr>
+    <td style="color:var(--gray);font-size:11px;">${i+1}</td>
+    <td style="font-weight:600;">${u.name}</td>
+    <td style="color:var(--navy);font-weight:700;">${u.username}</td>
+    <td>${(u.roles||[u.role]).map(r=>roleBadge(r)).join(' ')}</td>
+    <td><div class="action-btns">
+      <button class="btn-e" onclick="openUserEdit(${u.id})">✏️</button>
+      <button class="btn-d" onclick="delUser(${u.id})">🗑</button>
+    </div></td></tr>`).join('');
+}
+function openUserEdit(id){
+  var u=users.find(x=>x.id===id); if(!u)return;
+  editUserId=id;
+  document.getElementById('eu-name').value=u.name;
+  document.getElementById('eu-user').value=u.username;
+  document.getElementById('eu-pass').value='';
+  setRoles('eur-', u.roles||[u.role]);
+  document.getElementById('eu-modal').classList.add('show');
+}
+function saveUserEdit(){
+  var u=users.find(x=>x.id===editUserId); if(!u)return;
+  var newU=document.getElementById('eu-user').value.trim();
+  if(newU!==u.username&&(newU===ADMIN.username||users.find(x=>x.id!==editUserId&&x.username===newU))){alert('اسم المستخدم مسجل مسبقاً!');return;}
+  u.name=document.getElementById('eu-name').value.trim();
+  u.username=newU;
+  var np=document.getElementById('eu-pass').value; if(np) u.password=np;
+  u.roles=getRoles('eur-');
+  if(!u.roles.length){alert('يرجى اختيار صلاحية واحدة على الأقل');return;}
+  cm('eu-modal'); save(); renderUsers();
+}
+function delUser(id){
+  var u=users.find(x=>x.id===id); if(!u)return;
+  if(!confirm('حذف مستخدم '+u.name+'؟'))return;
+  users=users.filter(x=>x.id!==id); save(); renderUsers(); updateHomeStats();
+}
+
+// ===========================
+// PARKING
+// ===========================
+function addParking(){
+  var name=document.getElementById('pf-name').value.trim();
+  var num =document.getElementById('pf-num').value.trim();
+  var rank=document.getElementById('pf-rank').value;
+  var phone=document.getElementById('pf-phone').value.trim();
+  var zone=document.getElementById('pf-zone').value;
+  var park=document.getElementById('pf-park').value.trim();
+  if(!name||!num||!zone||!park){alert('يرجى تعبئة الاسم والرقم الوظيفي والجزيرة ورقم الموقف');return;}
+  if(parking.find(r=>r.park.toLowerCase()===park.toLowerCase())){alert('رقم الموقف مسجل مسبقاً!');return;}
+  parking.push({id:Date.now(),name,num,rank,phone,zone,park,by:whoAmI()});
+  ['pf-name','pf-num','pf-phone','pf-park'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('pf-rank').value='';
+  document.getElementById('pf-zone').value='';
+  save(); renderParking(); updateParkStats(); updateHomeStats();
+}
+function pSearch(){
+  var q=document.getElementById('p-search').value.trim().toLowerCase();
+  var rc=document.getElementById('p-result'), nf=document.getElementById('p-notfound');
+  rc.classList.remove('show'); nf.classList.remove('show');
+  if(!q)return;
+  var f=parking.find(r=>r.park.toLowerCase().includes(q)||r.name.includes(q)||r.num.toLowerCase().includes(q));
+  if(f){
+    document.getElementById('prc-name').textContent=f.name;
+    document.getElementById('prc-num').textContent=f.num;
+    document.getElementById('prc-rank').textContent=f.rank||'—';
+    document.getElementById('prc-phone').textContent=f.phone||'—';
+    document.getElementById('prc-zone').textContent=f.zone;
+    document.getElementById('prc-park').textContent=f.park;
+    rc.classList.add('show');
+  } else nf.classList.add('show');
+}
+function updateParkStats(){
+  document.getElementById('ps-total').textContent=parking.length;
+  document.getElementById('ps-a').textContent=parking.filter(r=>r.zone==='ألف').length;
+  document.getElementById('ps-b').textContent=parking.filter(r=>r.zone==='باء').length;
+}
+function renderParking(){
+  var q=(document.getElementById('pt-search').value||'').toLowerCase();
+  var data=parking.filter(r=>!q||r.name.includes(q)||r.num.includes(q)||r.zone.includes(q)||r.park.toLowerCase().includes(q));
+  var tb=document.getElementById('p-table');
+  if(!data.length){tb.innerHTML='<tr class="empty-row"><td colspan="9">لا توجد سجلات</td></tr>';return;}
+  tb.innerHTML=data.map((r,i)=>`<tr>
+    <td style="color:var(--gray);font-size:11px;">${i+1}</td>
+    <td style="font-weight:600;">${r.name}</td>
+    <td style="color:var(--navy);font-weight:700;">${r.num}</td>
+    <td>${r.rank||'—'}</td>
+    <td>${r.phone||'—'}</td>
+    <td><span class="${zoneCls(r.zone)}">${r.zone}</span></td>
+    <td style="font-weight:700;font-size:14px;color:var(--navy);">${r.park}</td>
+    <td>${byBadge(r.by)}</td>
+    <td><div class="action-btns">
+      <button class="btn-e" onclick="openParkEdit(${r.id})">✏️</button>
+      <button class="btn-d" onclick="delParking(${r.id})">🗑</button>
+    </div></td></tr>`).join('');
+}
+function openParkEdit(id){checkPass(()=>{
+  var r=parking.find(x=>x.id===id); if(!r)return;
+  editParkId=id;
+  document.getElementById('ep-name').value=r.name;
+  document.getElementById('ep-num').value=r.num;
+  document.getElementById('ep-rank').value=r.rank||'';
+  document.getElementById('ep-phone').value=r.phone||'';
+  document.getElementById('ep-zone').value=r.zone;
+  document.getElementById('ep-park').value=r.park;
+  document.getElementById('ep-modal').classList.add('show');
+});}
+function saveParkEdit(){
+  var r=parking.find(x=>x.id===editParkId); if(!r)return;
+  var np=document.getElementById('ep-park').value.trim();
+  if(parking.find(x=>x.id!==editParkId&&x.park.toLowerCase()===np.toLowerCase())){alert('رقم الموقف مسجل لموظف آخر!');return;}
+  r.name=document.getElementById('ep-name').value.trim();
+  r.num=document.getElementById('ep-num').value.trim();
+  r.rank=document.getElementById('ep-rank').value;
+  r.phone=document.getElementById('ep-phone').value.trim();
+  r.zone=document.getElementById('ep-zone').value;
+  r.park=np;
+  cm('ep-modal'); save(); renderParking(); updateParkStats();
+}
+function delParking(id){
+  var r=parking.find(x=>x.id===id); if(!r)return;
+  checkPass(()=>{if(confirm('حذف موقف '+r.park+'؟')){parking=parking.filter(x=>x.id!==id);save();renderParking();updateParkStats();updateHomeStats();}});
+}
+function exportParking(){
+  if(!parking.length){alert('لا توجد بيانات');return;}
+  var rows=[['م','اسم الموظف','الرقم الوظيفي','الرتبة','التلفون','الجزيرة','رقم الموقف','أُدخل بواسطة']];
+  parking.forEach((r,i)=>rows.push([i+1,r.name,r.num,r.rank||'',r.phone||'',r.zone,r.park,r.by||'']));
+  exportXL(rows,'مواقف_الموظفين');
+}
+
+// ===========================
+// VIOLATIONS TABS
+// ===========================
+function maleHeroSearch(){
+  var q=document.getElementById('male-hero-search').value.trim().toLowerCase();
+  var rc=document.getElementById('male-result'), nf=document.getElementById('male-notfound');
+  rc.classList.remove('show'); nf.classList.remove('show');
+  if(!q) return;
+  var found=males.filter(r=>r.name.toLowerCase().includes(q)||r.num.toLowerCase().includes(q));
+  if(found.length){
+    document.getElementById('male-result-rows').innerHTML=found.map(r=>`
+      <div style="border-bottom:1px solid var(--border);padding:10px 0;display:grid;grid-template-columns:2fr 1fr 1fr 1fr 2fr;gap:8px;align-items:center;font-size:13px;">
+        <span style="font-weight:700;">${r.name}</span>
+        <span style="color:var(--navy);font-weight:700;">${r.num}</span>
+        <span>${r.rank||'—'}</span>
+        <span style="color:var(--gray);font-size:11px;">${fmtDate(r.date)}</span>
+        <span style="color:var(--gray);font-size:11px;">${r.note||'—'}</span>
+      </div>`).join('');
+    rc.classList.add('show');
+  } else { nf.classList.add('show'); }
+}
+
+function femaleHeroSearch(){
+  var q=document.getElementById('female-hero-search').value.trim().toLowerCase();
+  var rc=document.getElementById('female-result'), nf=document.getElementById('female-notfound');
+  rc.classList.remove('show'); nf.classList.remove('show');
+  if(!q) return;
+  var found=females.filter(r=>r.name.toLowerCase().includes(q)||r.num.toLowerCase().includes(q));
+  if(found.length){
+    document.getElementById('female-result-rows').innerHTML=found.map(r=>`
+      <div style="border-bottom:1px solid var(--border);padding:10px 0;display:grid;grid-template-columns:2fr 1fr 1fr 1fr 2fr;gap:8px;align-items:center;font-size:13px;">
+        <span style="font-weight:700;">${r.name}</span>
+        <span style="color:var(--pink);font-weight:700;">${r.num}</span>
+        <span>${r.rank||'—'}</span>
+        <span style="color:var(--gray);font-size:11px;">${fmtDate(r.date)}</span>
+        <span style="color:var(--gray);font-size:11px;">${r.note||'—'}</span>
+      </div>`).join('');
+    rc.classList.add('show');
+  } else { nf.classList.add('show'); }
+}
+function switchVTab(tab, el){
+  document.querySelectorAll('#page-violations .tab-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('#page-violations .tab-content').forEach(c=>c.classList.remove('active'));
+  document.getElementById('vtab-'+tab).classList.add('active');
+}
+
+// ===========================
+// MALE VIOLATIONS
+// ===========================
+function addMale(){
+  var name=document.getElementById('mf-name').value.trim();
+  var num =document.getElementById('mf-num').value.trim();
+  var rank=document.getElementById('mf-rank').value;
+  var date=document.getElementById('mf-date').value;
+  var note=document.getElementById('mf-note').value.trim();
+  if(!name||!num){alert('يرجى تعبئة الاسم والرقم الوظيفي');return;}
+  males.push({id:Date.now(),name,num,rank,dept:'',date,note,by:whoAmI()});
+  ['mf-name','mf-num','mf-note'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('mf-rank').value='';
+  document.getElementById('mf-date').value=today();
+  save(); renderMale(); updateMaleStats(); updateHomeStats();
+}
+function updateMaleStats(){
+  document.getElementById('ms-total').textContent=males.length;
+  document.getElementById('ms-month').textContent=males.filter(r=>thisMonth(r.date)).length;
+  document.getElementById('ms-dept').textContent=topDept(males);
+}
+function renderMale(){
+  var q=(document.getElementById('mt-search').value||'').toLowerCase();
+  var data=males.filter(r=>!q||r.name.includes(q)||r.num.includes(q));
+  var tb=document.getElementById('m-table');
+  if(!data.length){tb.innerHTML='<tr class="empty-row"><td colspan="8">لا توجد سجلات</td></tr>';return;}
+  tb.innerHTML=data.map((r,i)=>`<tr>
+    <td style="color:var(--gray);font-size:11px;">${i+1}</td>
+    <td style="font-weight:600;">${r.name}</td>
+    <td style="color:var(--navy);font-weight:700;">${r.num}</td>
+    <td>${r.rank||'—'}</td>
+    <td>${fmtDate(r.date)}</td>
+    <td style="max-width:160px;font-size:11px;color:var(--gray);">${r.note||'—'}</td>
+    <td>${byBadge(r.by)}</td>
+    <td><div class="action-btns">
+      <button class="btn-e" onclick="openMaleEdit(${r.id})">✏️</button>
+      <button class="btn-d" onclick="delMale(${r.id})">🗑</button>
+    </div></td></tr>`).join('');
+}
+function openMaleEdit(id){checkPass(()=>{
+  var r=males.find(x=>x.id===id); if(!r)return;
+  editMaleId=id;
+  document.getElementById('em-name').value=r.name;
+  document.getElementById('em-num').value=r.num;
+  document.getElementById('em-rank').value=r.rank||'';
+  document.getElementById('em-date').value=r.date;
+  document.getElementById('em-note').value=r.note;
+  document.getElementById('em-modal').classList.add('show');
+});}
+function saveMaleEdit(){
+  var r=males.find(x=>x.id===editMaleId); if(!r)return;
+  r.name=document.getElementById('em-name').value.trim();
+  r.num=document.getElementById('em-num').value.trim();
+  r.rank=document.getElementById('em-rank').value;
+  r.date=document.getElementById('em-date').value;
+  r.note=document.getElementById('em-note').value.trim();
+  cm('em-modal'); save(); renderMale(); updateMaleStats();
+}
+function delMale(id){checkPass(()=>{if(confirm('حذف المخالفة؟')){males=males.filter(x=>x.id!==id);save();renderMale();updateMaleStats();updateHomeStats();}});}
+function exportMale(){
+  if(!males.length){alert('لا توجد بيانات');return;}
+  var rows=[['م','اسم الموظف','الرقم الوظيفي','الرتبة','التاريخ','الملاحظة','أُدخل بواسطة']];
+  males.forEach((r,i)=>rows.push([i+1,r.name,r.num,r.rank||'',r.date,r.note,r.by||'']));
+  exportXL(rows,'مخالفات_الرجال');
+}
+
+// ===========================
+// FEMALE VIOLATIONS
+// ===========================
+function addFemale(){
+  var name=document.getElementById('ff-name').value.trim();
+  var num =document.getElementById('ff-num').value.trim();
+  var rank=document.getElementById('ff-rank').value;
+  var date=document.getElementById('ff-date').value;
+  var note=document.getElementById('ff-note').value.trim();
+  if(!name||!num){alert('يرجى تعبئة الاسم والرقم الوظيفي');return;}
+  females.push({id:Date.now(),name,num,rank,dept:'',date,note,by:whoAmI()});
+  ['ff-name','ff-num','ff-note'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('ff-rank').value='';
+  document.getElementById('ff-date').value=today();
+  save(); renderFemale(); updateFemaleStats(); updateHomeStats();
+}
+function updateFemaleStats(){
+  document.getElementById('fs-total').textContent=females.length;
+  document.getElementById('fs-month').textContent=females.filter(r=>thisMonth(r.date)).length;
+  document.getElementById('fs-dept').textContent=topDept(females);
+}
+function renderFemale(){
+  var q=(document.getElementById('ft-search').value||'').toLowerCase();
+  var data=females.filter(r=>!q||r.name.includes(q)||r.num.includes(q));
+  var tb=document.getElementById('f-table');
+  if(!data.length){tb.innerHTML='<tr class="empty-row"><td colspan="8">لا توجد سجلات</td></tr>';return;}
+  tb.innerHTML=data.map((r,i)=>`<tr>
+    <td style="color:var(--gray);font-size:11px;">${i+1}</td>
+    <td style="font-weight:600;">${r.name}</td>
+    <td style="color:var(--pink);font-weight:700;">${r.num}</td>
+    <td>${r.rank||'—'}</td>
+    <td>${fmtDate(r.date)}</td>
+    <td style="max-width:160px;font-size:11px;color:var(--gray);">${r.note||'—'}</td>
+    <td>${byBadge(r.by)}</td>
+    <td><div class="action-btns">
+      <button class="btn-e" onclick="openFemaleEdit(${r.id})">✏️</button>
+      <button class="btn-d" onclick="delFemale(${r.id})">🗑</button>
+    </div></td></tr>`).join('');
+}
+function openFemaleEdit(id){checkPass(()=>{
+  var r=females.find(x=>x.id===id); if(!r)return;
+  editFemaleId=id;
+  document.getElementById('ef-name').value=r.name;
+  document.getElementById('ef-num').value=r.num;
+  document.getElementById('ef-rank').value=r.rank||'';
+  document.getElementById('ef-date').value=r.date;
+  document.getElementById('ef-note').value=r.note;
+  document.getElementById('ef-modal').classList.add('show');
+});}
+function saveFemaleEdit(){
+  var r=females.find(x=>x.id===editFemaleId); if(!r)return;
+  r.name=document.getElementById('ef-name').value.trim();
+  r.num=document.getElementById('ef-num').value.trim();
+  r.rank=document.getElementById('ef-rank').value;
+  r.date=document.getElementById('ef-date').value;
+  r.note=document.getElementById('ef-note').value.trim();
+  cm('ef-modal'); save(); renderFemale(); updateFemaleStats();
+}
+function delFemale(id){checkPass(()=>{if(confirm('حذف المخالفة؟')){females=females.filter(x=>x.id!==id);save();renderFemale();updateFemaleStats();updateHomeStats();}});}
+function exportFemale(){
+  if(!females.length){alert('لا توجد بيانات');return;}
+  var rows=[['م','اسم الموظفة','الرقم الوظيفي','الرتبة','التاريخ','الملاحظة','أُدخل بواسطة']];
+  females.forEach((r,i)=>rows.push([i+1,r.name,r.num,r.rank||'',r.date,r.note,r.by||'']));
+  exportXL(rows,'مخالفات_النسائي');
+}
+
+// ===========================
+// SHIFTS
+// ===========================
+var shiftZoneFilter={nahar:'all',layl1:'all',layl2:'all'};
+var activeShiftTab='nahar';
+var shiftTabMap={nahar:'نهار',layl1:'أول ليل',layl2:'آخر ليل'};
+
+function switchShiftTab(tab,el){ activeShiftTab=tab; } // kept for compatibility
+
+function addShift(){
+  var name =document.getElementById('shf-name').value.trim();
+  var num  =document.getElementById('shf-num').value.trim();
+  var rank =document.getElementById('shf-rank').value;
+  var phone=document.getElementById('shf-phone').value.trim();
+  var shift=document.getElementById('shf-shift').value;
+  var zone =document.getElementById('shf-zone').value;
+  var date =document.getElementById('shf-date').value;
+  if(!name||!num||!rank||!shift||!zone||!date){alert('يرجى تعبئة جميع الحقول');return;}
+  shifts.push({id:Date.now(),name,num,rank,phone,shift,zone,date,by:whoAmI()});
+  ['shf-name','shf-num','shf-phone'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('shf-rank').value='';
+  document.getElementById('shf-shift').value='';
+  document.getElementById('shf-zone').value='';
+  document.getElementById('shf-date').value=today();
+document.getElementById('sf-date').value=today();
+  save(); renderUnifiedShifts(); updateShiftStats(); renderTodayShifts();
+}
+
+function updateShiftStats(){
+  document.getElementById('sh-total').textContent=shifts.length;
+  document.getElementById('sh-nahar').textContent=shifts.filter(r=>r.shift==='نهار').length;
+  document.getElementById('sh-layl1').textContent=shifts.filter(r=>r.shift==='أول ليل').length;
+  document.getElementById('sh-layl2').textContent=shifts.filter(r=>r.shift==='آخر ليل').length;
+  var withZone=new Set(shifts.map(r=>r.name+r.zone));
+  document.getElementById('sh-zones').textContent=withZone.size;
+}
+
+function renderAllShiftTabs(){ renderUnifiedShifts(); }
+function renderShiftTab(tab){ renderUnifiedShifts(); }
+
+function renderUnifiedShifts(){
+  var date  =(document.getElementById('sf-date')||{}).value||'';
+  var shift =(document.getElementById('sf-shift')||{}).value||'';
+  var zone  =(document.getElementById('sf-zone')||{}).value||'';
+  var q     =((document.getElementById('sf-search')||{}).value||'').toLowerCase();
+
+  var data=shifts.filter(r=>{
+    if(date  && r.date!==date)               return false;
+    if(shift && r.shift!==shift)             return false;
+    if(zone  && r.zone!==zone)               return false;
+    if(q     && !r.name.toLowerCase().includes(q) && !r.num.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  // Update title
+  var titleParts=[];
+  if(date)  titleParts.push(fmtDate(date));
+  if(shift) titleParts.push(shift);
+  if(zone)  titleParts.push('جزيرة '+zone);
+  var titleEl=document.getElementById('sf-title');
+  if(titleEl) titleEl.textContent='📋 '+(titleParts.length?titleParts.join(' — '):'جميع النوبات')+' ('+data.length+' موظف)';
+
+  var tb=document.getElementById('sh-unified-table');
+  if(!tb) return;
+  if(!data.length){tb.innerHTML='<tr class="empty-row"><td colspan="10">لا توجد سجلات</td></tr>';return;}
+
+  var shiftColors={
+    'نهار':    {bg:'#fef9ec',color:'#7a5a00'},
+    'أول ليل': {bg:'#eff6ff',color:'var(--navy)'},
+    'آخر ليل': {bg:'#f5f3ff',color:'#5b21b6'},
+  };
+  tb.innerHTML=data.map((r,i)=>{
+    var sc=shiftColors[r.shift]||{bg:'var(--light)',color:'var(--navy)'};
+    return`<tr>
+      <td style="color:var(--gray);font-size:11px;">${i+1}</td>
+      <td style="font-weight:700;">${r.name}</td>
+      <td style="color:var(--navy);font-weight:700;">${r.num}</td>
+      <td>${r.rank||'—'}</td>
+      <td>${r.phone||'—'}</td>
+      <td><span style="background:${sc.bg};color:${sc.color};padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700;">${r.shift}</span></td>
+      <td><span class="${zoneCls(r.zone)}">${r.zone}</span></td>
+      <td style="font-size:11px;color:var(--gray);">${fmtDate(r.date)||'—'}</td>
+      <td>${byBadge(r.by)}</td>
+      <td><div class="action-btns">
+        <button class="btn-e" onclick="openShiftEdit(${r.id})">✏️</button>
+        <button class="btn-d" onclick="delShift(${r.id})">🗑</button>
+      </div></td></tr>`;
+  }).join('');
+}
+
+function clearShiftFilter(){
+  document.getElementById('sf-date').value='';
+  document.getElementById('sf-shift').value='';
+  document.getElementById('sf-zone').value='';
+  document.getElementById('sf-search').value='';
+  renderUnifiedShifts();
+}
+
+function exportShiftFiltered(){
+  var date =(document.getElementById('sf-date')||{}).value||'';
+  var shift=(document.getElementById('sf-shift')||{}).value||'';
+  var zone =(document.getElementById('sf-zone')||{}).value||'';
+  var data=shifts.filter(r=>{
+    if(date  && r.date!==date)   return false;
+    if(shift && r.shift!==shift) return false;
+    if(zone  && r.zone!==zone)   return false;
+    return true;
+  });
+  if(!data.length){alert('لا توجد بيانات');return;}
+  var rows=[['م','اسم الموظف','الرقم الوظيفي','الرتبة','التلفون','النوبة','الجزيرة','التاريخ','أُدخل بواسطة']];
+  data.forEach((r,i)=>rows.push([i+1,r.name,r.num,r.rank||'',r.phone||'',r.shift,r.zone,r.date,r.by||'']));
+  exportXL(rows,'نوبة_الموظفين');
+}
+
+function exportShift(shiftName){ 
+  document.getElementById('sf-shift').value=shiftName;
+  exportShiftFiltered();
+}
+
+function openShiftEdit(id){checkPass(()=>{
+  var r=shifts.find(x=>x.id===id); if(!r)return;
+  editShiftId=id;
+  document.getElementById('esh-name').value=r.name;
+  document.getElementById('esh-num').value=r.num;
+  document.getElementById('esh-rank').value=r.rank||'ضابط';
+  document.getElementById('esh-phone').value=r.phone||'';
+  document.getElementById('esh-shift').value=r.shift;
+  document.getElementById('esh-zone').value=r.zone;
+  document.getElementById('esh-date').value=r.date||today();
+  document.getElementById('esh-modal').classList.add('show');
+});}
+
+function saveShiftEdit(){
+  var r=shifts.find(x=>x.id===editShiftId); if(!r)return;
+  r.name =document.getElementById('esh-name').value.trim();
+  r.num  =document.getElementById('esh-num').value.trim();
+  r.rank =document.getElementById('esh-rank').value;
+  r.phone=document.getElementById('esh-phone').value.trim();
+  r.shift=document.getElementById('esh-shift').value;
+  r.zone =document.getElementById('esh-zone').value;
+  r.date =document.getElementById('esh-date').value;
+  cm('esh-modal'); save(); renderUnifiedShifts(); updateShiftStats(); renderTodayShifts();
+}
+
+function delShift(id){checkPass(()=>{if(confirm('حذف الموظف من النوبة؟')){shifts=shifts.filter(x=>x.id!==id);save();renderUnifiedShifts();updateShiftStats();renderTodayShifts();}});}
+
+function filterShiftZone(tab,zone,el){ renderUnifiedShifts(); } // legacy compat
+// ===========================
+// TODAY SHIFTS (HOME)
+// ===========================
+function renderTodayShifts(){
+  var t = today();
+  var todayData = shifts.filter(r=>r.date===t);
+  var grid = document.getElementById('today-shifts-grid');
+  var empty = document.getElementById('today-shifts-empty');
+  var lbl = document.getElementById('today-label');
+  var days=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  lbl.textContent = '— ' + days[new Date().getDay()];
+
+  if(!todayData.length){ grid.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+
+  var shiftDefs=[
+    {key:'نهار',   label:'☀️ نوبة نهار',  bg:'linear-gradient(135deg,#fef9ec,#fef3cd)', border:'#f5c842', hdr:'#7a5a00'},
+    {key:'أول ليل',label:'🌙 أول ليل',     bg:'linear-gradient(135deg,#eff6ff,#dbeafe)', border:'#93c5fd', hdr:getComputedStyle(document.documentElement).getPropertyValue('--navy').trim()||'#1a3a6c'},
+    {key:'آخر ليل', label:'🌑 آخر ليل',    bg:'linear-gradient(135deg,#f5f3ff,#ede9fe)', border:'#c4b5fd', hdr:'#5b21b6'},
+  ];
+
+  grid.innerHTML = shiftDefs.map(def=>{
+    var rows = todayData.filter(r=>r.shift===def.key);
+    var zoneA = rows.filter(r=>r.zone==='ألف');
+    var zoneB = rows.filter(r=>r.zone==='باء');
+
+    var makeList = (arr,zoneLabel,cls) => arr.length ? `
+      <div style="margin-bottom:8px;">
+        <div style="font-size:10px;font-weight:700;color:${def.hdr};margin-bottom:4px;">${zoneLabel}</div>
+        ${arr.map(r=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:rgba(255,255,255,0.6);border-radius:7px;margin-bottom:3px;font-size:12px;">
+          <span style="font-weight:700;">${r.name}</span>
+          <span style="font-size:10px;color:var(--gray);">${r.rank||''}</span>
+        </div>`).join('')}
+      </div>` : '';
+
+    return `<div style="background:${def.bg};border:1.5px solid ${def.border};border-radius:14px;padding:16px;">
+      <div style="font-size:14px;font-weight:900;color:${def.hdr};margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;">
+        <span>${def.label}</span>
+        <span style="font-size:11px;background:rgba(255,255,255,0.5);padding:2px 10px;border-radius:20px;">${rows.length} موظف</span>
+      </div>
+      ${rows.length ? makeList(zoneA,'🅰 جزيرة ألف','zone-a') + makeList(zoneB,'🅱 جزيرة باء','zone-b') :
+        '<div style="text-align:center;color:var(--gray);font-size:12px;padding:12px 0;">لا يوجد موظفون</div>'}
+    </div>`;
+  }).join('');
+}
+
+// ===========================
+// PERMITS
+// ===========================
+var permits=[], editPermitId=null;
+
+function addPermit(){
+  var device=document.getElementById('pf2-device').value.trim();
+  var type  =document.getElementById('pf2-type').value;
+  var dept  =document.getElementById('pf2-dept').value.trim();
+  var from  =document.getElementById('pf2-from').value;
+  var to    =document.getElementById('pf2-to').value;
+  if(!device||!type||!dept||!from||!to){alert('يرجى تعبئة جميع الحقول');return;}
+  permits.push({id:Date.now(),device,type,dept,from,to,by:whoAmI()});
+  ['pf2-device','pf2-dept'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('pf2-type').value='';
+  document.getElementById('pf2-from').value='';
+  document.getElementById('pf2-to').value='';
+  savePermits(); renderPermits(); updatePermitStats();
+}
+function savePermits(){ try{localStorage.setItem('sec_permits',JSON.stringify(permits));}catch(e){} }
+function loadPermits(){ try{var p=localStorage.getItem('sec_permits');if(p)permits=JSON.parse(p);}catch(e){} }
+
+function isActive(to){ return to && new Date(to) >= new Date(today()); }
+
+function updatePermitStats(){
+  document.getElementById('perms-total').textContent=permits.length;
+  document.getElementById('perms-active').textContent=permits.filter(r=>isActive(r.to)).length;
+  document.getElementById('perms-expired').textContent=permits.filter(r=>!isActive(r.to)).length;
+}
+function renderPermits(){
+  var q=(document.getElementById('perm-filter').value||'').toLowerCase();
+  var data=permits.filter(r=>!q||r.device.toLowerCase().includes(q)||r.dept.toLowerCase().includes(q)||r.type.toLowerCase().includes(q));
+  var tb=document.getElementById('perm-table');
+  if(!data.length){tb.innerHTML='<tr class="empty-row"><td colspan="9">لا توجد سجلات</td></tr>';return;}
+  tb.innerHTML=data.map((r,i)=>{
+    var active=isActive(r.to);
+    var badge=active?'<span style="background:#dcfce7;color:#16a34a;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700;">سارية</span>':'<span style="background:#fef9ec;color:var(--gold);padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700;">منتهية</span>';
+    return`<tr>
+      <td style="color:var(--gray);font-size:11px;">${i+1}</td>
+      <td style="font-weight:600;">${r.device}</td>
+      <td>${r.type}</td>
+      <td>${r.dept}</td>
+      <td>${fmtDate(r.from)}</td>
+      <td>${fmtDate(r.to)}</td>
+      <td>${badge}</td>
+      <td>${byBadge(r.by)}</td>
+      <td><div class="action-btns">
+        <button class="btn-d" onclick="delPermit(${r.id})">🗑</button>
+      </div></td></tr>`;
+  }).join('');
+}
+function delPermit(id){ checkPass(()=>{ if(confirm('حذف التصريح؟')){permits=permits.filter(x=>x.id!==id);savePermits();renderPermits();updatePermitStats();} }); }
+function searchPermits(){
+  var date=document.getElementById('perm-search-date').value;
+  var dept=(document.getElementById('perm-search-dept').value||'').toLowerCase().trim();
+  var nf=document.getElementById('perm-notfound');
+  var rc=document.getElementById('perm-search-result');
+  rc.style.display='none'; nf.classList.remove('show');
+  if(!date&&!dept) return;
+  var data=permits.filter(r=>{
+    var dateOk=!date||(r.from<=date&&r.to>=date);
+    var deptOk=!dept||r.dept.toLowerCase().includes(dept);
+    return dateOk&&deptOk;
+  });
+  if(data.length){
+    rc.style.display='block';
+    document.getElementById('perm-search-table').innerHTML=data.map((r,i)=>`<tr>
+      <td>${i+1}</td><td>${r.device}</td><td>${r.type}</td><td>${r.dept}</td>
+      <td>${fmtDate(r.from)}</td><td>${fmtDate(r.to)}</td><td>${byBadge(r.by)}</td></tr>`).join('');
+  } else { nf.classList.add('show'); }
+}
+function clearPermitSearch(){
+  document.getElementById('perm-search-date').value='';
+  document.getElementById('perm-search-dept').value='';
+  document.getElementById('perm-search-result').style.display='none';
+  document.getElementById('perm-notfound').classList.remove('show');
+}
+function exportPermits(){
+  if(!permits.length){alert('لا توجد بيانات');return;}
+  var rows=[['م','اسم الجهاز','نوع الجهاز','القسم','من تاريخ','إلى تاريخ','أُدخل بواسطة']];
+  permits.forEach((r,i)=>rows.push([i+1,r.device,r.type,r.dept,r.from,r.to,r.by||'']));
+  exportXL(rows,'التصاريح_الأمنية');
+}
+
+// ===========================
+// INIT
+// ===========================
+load(); loadPermits();
+document.getElementById('mf-date').value=today();
+document.getElementById('ff-date').value=today();
+document.getElementById('pf2-from').value=today();
+document.getElementById('pf2-to').value=today();
+document.getElementById('shf-date').value=today();
+document.getElementById('sf-date').value=today();
+renderUsers(); renderParking(); renderMale(); renderFemale(); renderUnifiedShifts(); renderPermits(); renderTodayShifts();
+updateParkStats(); updateMaleStats(); updateFemaleStats(); updateShiftStats(); updatePermitStats();
+</script>
+</body>
+</html>
